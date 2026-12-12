@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Xands Burger MVP</title>
+<meta name="claude:search" content="MVP do sistema de pedidos de uma hamburgueria, feito para o Projeto Integrador. O cliente escolhe hambúrgueres e bebidas, envia o pedido e paga; o funcionário acompanha pedidos e pagamentos e cadastra pessoas, categorias e itens. Visual vermelho e amarelo, com abas.">
+<link rel="artifact-thumbnail" href="logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Barlow:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: faixa vermelha com abas; cada aba é uma tela do sistema (cliente, pedidos, pagamentos, cadastros) */
+:root{
+  --fundo:#F7F3F1; --cartao:#FFFFFF; --cartao2:#F3ECE9; --linha:#E7DCD8;
+  --texto:#231815; --suave:#6F5F5A; --apagado:#9D8E89;
+  --faixa:#950101; --faixa-texto:#FFF6E6; --vermelho:#B3120F; --vermelho-claro:#FBE3E1;
+  --amarelo:#FFB81C; --amarelo-claro:#FFF1CC; --amarelo-texto:#6E4600;
+  --verde:#1D7A46; --verde-claro:#DDF3E6; --botao:#B3120F;
+  --sombra:0 1px 2px rgba(60,20,10,.06),0 8px 22px rgba(60,20,10,.07);
+  --titulo:"Bowlby One","Arial Black",Impact,sans-serif;
+  --fonte:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --fundo:#150F0E; --cartao:#1F1715; --cartao2:#2A201E; --linha:#3B2E2B;
+  --texto:#F7EEEB; --suave:#BFAEA9; --apagado:#8E7D78;
+  --faixa:#7A0000; --faixa-texto:#FFF3DC; --vermelho:#FF6B5E; --vermelho-claro:#3B1715;
+  --amarelo:#FFC23D; --amarelo-claro:#3A2C10; --amarelo-texto:#FFD57A;
+  --verde:#5CCB8C; --verde-claro:#15301F; --botao:#D7261E;
+  --sombra:0 1px 2px rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.3); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --fundo:#150F0E; --cartao:#1F1715; --cartao2:#2A201E; --linha:#3B2E2B;
+  --texto:#F7EEEB; --suave:#BFAEA9; --apagado:#8E7D78;
+  --faixa:#7A0000; --faixa-texto:#FFF3DC; --vermelho:#FF6B5E; --vermelho-claro:#3B1715;
+  --amarelo:#FFC23D; --amarelo-claro:#3A2C10; --amarelo-texto:#FFD57A;
+  --verde:#5CCB8C; --verde-claro:#15301F; --botao:#D7261E;
+  --sombra:0 1px 2px rgba(0,0,0,.35),0 8px 22px rgba(0,0,0,.3); color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{background:var(--fundo)}
+body{margin:0;font-family:var(--fonte);color:var(--texto);font-size:16px;line-height:1.4;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3{margin:0;text-wrap:balance}
+:focus-visible{outline:2px solid var(--amarelo);outline-offset:2px;border-radius:6px}
+.num{font-variant-numeric:tabular-nums}
+.suave{color:var(--suave)}
+
+/* faixa do topo */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--faixa)}
+.topo{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--faixa);color:var(--faixa-texto)}
+.topo::after{content:"";position:absolute;left:0;right:0;bottom:-5px;height:5px;background:repeating-linear-gradient(90deg,var(--amarelo) 0 18px,transparent 18px 26px)}
+.topo-in{max-width:1180px;margin:0 auto;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
+.marca{display:flex;align-items:center;gap:10px}
+.marca img{height:44px;border-radius:8px;display:block}
+.marca b{font-family:var(--titulo);font-weight:400;font-size:19px;line-height:1;color:var(--amarelo)}
+.marca small{display:block;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;opacity:.85;margin-top:3px}
+.abas{margin-left:auto;display:flex;gap:3px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:11px;padding:3px;overflow-x:auto;max-width:100%;scrollbar-width:none}
+.abas button{flex:none;border:0;background:transparent;color:var(--faixa-texto);border-radius:8px;padding:7px 13px;font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap}
+.abas button[aria-selected="true"]{background:var(--amarelo);color:#2A1A00}
+.demo{background:var(--amarelo-claro);color:var(--amarelo-texto);font-weight:600;font-size:14px;text-align:center;padding:9px 16px 8px;margin-top:5px}
+
+main{max-width:1180px;margin:0 auto;padding-block:22px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.cab{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.cab h1{font-family:var(--titulo);font-weight:400;font-size:clamp(24px,3.4vw,32px)}
+.cab p{margin:0;color:var(--suave)}
+
+/* cartões e listas */
+.cartao{background:var(--cartao);border:1px solid var(--linha);border-radius:14px;padding:16px;min-width:0}
+.cartao h2{font-size:18px;margin-bottom:10px}
+.grade2{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
+.grade3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+@media (max-width:980px){.grade3{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:860px){.grade2{grid-template-columns:minmax(0,1fr)}}
+.secao-cat{margin-bottom:18px}
+.secao-cat h2{font-family:var(--titulo);font-weight:400;font-size:21px;margin:0 0 8px}
+.itens{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.item{background:var(--cartao);border:1px solid var(--linha);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.item.escolhido{border-color:var(--amarelo);box-shadow:0 0 0 2px var(--amarelo) inset}
+.item .nome{font-weight:700;font-size:17px}
+.item .linha-baixo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto}
+.preco{font-weight:800;font-variant-numeric:tabular-nums}
+.selo{display:inline-flex;align-items:center;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;width:max-content}
+.selo.ham{background:var(--vermelho-claro);color:var(--vermelho)}
+.selo.beb{background:#DDE9F8;color:#1F5FA8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .selo.beb{background:#172A40;color:#7FB2F0}}
+:root[data-theme="dark"] .selo.beb{background:#172A40;color:#7FB2F0}
+.vazio{color:var(--suave);padding:14px 0}
+.qtd{display:inline-flex;align-items:center;border:1px solid var(--linha);border-radius:10px;overflow:hidden}
+.qtd button{border:0;background:var(--cartao2);width:36px;height:36px;font-size:19px;font-weight:700;cursor:pointer}
+.qtd b{min-width:30px;text-align:center;font-variant-numeric:tabular-nums}
+
+.botao{border:1px solid var(--linha);background:var(--cartao);border-radius:11px;padding:10px 15px;font-weight:700;cursor:pointer;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.botao.principal{background:var(--botao);border-color:var(--botao);color:#fff}
+.botao.amarelo{background:var(--amarelo);border-color:var(--amarelo);color:#2A1A00}
+.botao.pequeno{padding:6px 11px;font-size:14px;border-radius:9px}
+.botao.inteiro{width:100%}
+.botao[disabled]{opacity:.5;cursor:not-allowed}
+.campo{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.campo label{font-size:13px;font-weight:700;color:var(--suave)}
+.campo input,.campo select{border:1px solid var(--linha);background:var(--cartao2);border-radius:10px;padding:10px 11px;width:100%;font-size:16px}
+.lado{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.lado .campo{flex:1;min-width:120px}
+
+.sacola{position:sticky;top:92px}
+.linha-sacola{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--linha);font-size:15px}
+.linha-sacola:first-child{border-top:0}
+.total{display:flex;justify-content:space-between;font-weight:800;font-size:19px;border-top:2px dashed var(--linha);padding-top:10px;margin:8px 0 12px}
+.confirmado{background:var(--verde-claro);border-radius:12px;padding:14px;margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.confirmado .grande{font-family:var(--titulo);font-size:34px;line-height:1;color:var(--verde)}
+.formas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+
+/* resumo, pedidos, tabela */
+.resumo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+@media (max-width:700px){.resumo{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.resumo div{background:var(--cartao);border:1px solid var(--linha);border-radius:14px;padding:12px 14px}
+.resumo span{font-size:13.5px;color:var(--suave)}
+.resumo b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.pedidos{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.pedido{display:flex;flex-direction:column;gap:8px}
+.pedido .topo-p{display:flex;align-items:center;gap:8px}
+.pedido .topo-p b{font-family:var(--titulo);font-weight:400;font-size:22px}
+.status{margin-left:auto;border-radius:999px;padding:3px 11px;font-size:12.5px;font-weight:800;letter-spacing:.04em}
+.status.ABERTO{background:var(--amarelo-claro);color:var(--amarelo-texto)}
+.status.PAGO{background:var(--verde-claro);color:var(--verde)}
+.pedido ul{margin:0;padding-left:18px}
+.pedido .acoes{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;align-items:center}
+.pedido .acoes select{border:1px solid var(--linha);background:var(--cartao2);border-radius:9px;padding:6px 8px}
+.tabela-wrap{overflow-x:auto;border:1px solid var(--linha);border-radius:14px;background:var(--cartao)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--linha);white-space:nowrap}
+th{background:var(--cartao2);font-size:13.5px;color:var(--suave)}
+tr:last-child td{border-bottom:0}
+.lista{display:flex;flex-direction:column;max-height:420px;overflow:auto;margin-top:6px}
+.lista div{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--linha);font-size:15px}
+.lista div span.cresce{flex:1;min-width:0}
+.lista div:first-child{border-top:0}
+.idchip{font-size:12.5px;color:var(--apagado);font-variant-numeric:tabular-nums;min-width:26px}
+
+.aviso{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;max-width:calc(100% - 32px);padding:12px 18px;border-radius:12px;font-weight:700;box-shadow:var(--sombra);text-align:center}
+.aviso.erro{background:var(--vermelho-claro);color:var(--vermelho);border:1px solid var(--vermelho)}
+.aviso.ok{background:var(--verde-claro);color:var(--verde);border:1px solid var(--verde)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="topo-in">
+    <div class="marca"><img src="logo.jpg" alt="Xands Burger"><div><b>Xands Burger</b><small>Sistema de pedidos</small></div></div>
+    <nav class="abas" role="tablist" aria-label="Telas do sistema">
+      <button type="button" role="tab" id="aba-cardapio" data-tela="cardapio">Fazer pedido</button>
+      <button type="button" role="tab" id="aba-pedidos" data-tela="pedidos">Pedidos</button>
+      <button type="button" role="tab" id="aba-pagamentos" data-tela="pagamentos">Pagamentos</button>
+      <button type="button" role="tab" id="aba-cadastros" data-tela="cadastros">Cadastros</button>
+    </nav>
+  </div>
+  <div class="demo" id="faixaDemo" hidden>Modo demonstração: os dados ficam só nesta página. A versão ligada ao MySQL roda no computador do grupo.</div>
+</header>
+
+<main id="tela"></main>
+<div id="aviso" class="aviso" role="status" hidden></div>
+
+<script>
+// =====================================================================
+//  XANDS BURGER - site do MVP
+//  Rodando pelo servidor Java (localhost:8080): fala com o Java, que grava no MySQL.
+//  Aberto como link de demonstração: usa uma cópia dos dados só na memória da página.
+// =====================================================================
+
+var MODO_DEMO = !['localhost', '127.0.0.1'].includes(location.hostname) && !location.hostname.startsWith('192.168.');
+
+// ---------- utilidades ----------
+function dinheiro(v) { return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+function seguro(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+var temporizadorAviso;
+function avisar(texto, tipo) {
+  var el = document.getElementById('aviso');
+  el.textContent = texto;
+  el.className = 'aviso ' + (tipo || 'ok');
+  el.hidden = false;
+  clearTimeout(temporizadorAviso);
+  temporizadorAviso = setTimeout(function () { el.hidden = true; }, 3600);
+}
+
+// ---------- conversa com o servidor Java ----------
+// GET  -> api('itens')
+// POST -> api('pedidos', { acao: 'criar', idCliente: 1, itens: '2:1' })
+async function api(recurso, dados) {
+  if (MODO_DEMO) return demo(recurso, dados);
+
+  var opcoes = {};
+  if (dados) opcoes = { method: 'POST', body: new URLSearchParams(dados) };
+  var resposta = await fetch('/api/' + recurso, opcoes);
+  var json = await resposta.json();
+  if (json && json.erro) throw new Error(json.erro);
+  return json;
+}
+
+// =====================================================================
+//  TELAS
+// =====================================================================
+var telaAtual = 'cardapio';
+var sacola = {};          // idItem -> quantidade
+var ultimoPedido = null;  // pedido acabado de enviar (para pagar na hora)
+
+function trocarTela(nome) {
+  telaAtual = nome;
+  document.querySelectorAll('[data-tela]').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tela === nome ? 'true' : 'false'); });
+  try { location.hash = nome; } catch (e) {}
+  desenhar();
+  window.scrollTo({ top: 0 });
+}
+
+async function desenhar() {
+  var tela = document.getElementById('tela');
+  try {
+    if (telaAtual === 'cardapio') await telaCardapio(tela);
+    else if (telaAtual === 'pedidos') await telaPedidos(tela);
+    else if (telaAtual === 'pagamentos') await telaPagamentos(tela);
+    else await telaCadastros(tela);
+  } catch (erro) {
+    tela.innerHTML = '<div class="cartao"><h2>Não consegui falar com o servidor</h2><p class="suave">' + seguro(erro.message) +
+      '</p><p class="suave">Confira se o Terminal está rodando o ./rodar.sh e se o MySQL está ligado.</p></div>';
+  }
+}
+
+// ---------- 1. FAZER PEDIDO (cliente) ----------
+async function telaCardapio(tela) {
+  var itens = await api('itens');
+  var categorias = await api('categorias');
+  var pessoas = await api('pessoas');
+  var clientes = pessoas.filter(function (p) { return p.tipo === 'Cliente'; });
+
+  var html = '<div class="cab"><h1>Cardápio</h1><p>Escolha os itens, quem está pedindo e envie.</p></div><div class="grade2"><div>';
+
+  categorias.forEach(function (cat) {
+    var daCategoria = itens.filter(function (i) { return i.idCategoria === cat.id; });
+    if (!daCategoria.length) return;
+    html += '<section class="secao-cat"><h2>' + seguro(cat.nome) + '</h2><div class="itens">';
+    daCategoria.forEach(function (i) {
+      var q = sacola[i.id] || 0;
+      html += '<div class="item' + (q ? ' escolhido' : '') + '">' +
+        '<span class="selo ' + (i.tipo === 'Bebida' ? 'beb' : 'ham') + '">' + seguro(i.tipo) + '</span>' +
+        '<div class="nome">' + seguro(i.nome) + '</div>' +
+        '<div class="linha-baixo"><span class="preco">' + dinheiro(i.preco) + '</span>' +
+        '<span class="qtd"><button type="button" aria-label="Tirar um" onclick="mudarQtd(' + i.id + ',-1)">−</button><b>' + q + '</b>' +
+        '<button type="button" aria-label="Pôr mais um" onclick="mudarQtd(' + i.id + ',1)">+</button></span></div></div>';
+    });
+    html += '</div></section>';
+  });
+  if (!itens.length) html += '<p class="vazio">Cardápio vazio. Cadastre itens na aba Cadastros.</p>';
+  html += '</div>';
+
+  // sacola
+  var total = 0, linhas = '';
+  itens.forEach(function (i) {
+    var q = sacola[i.id];
+    if (!q) return;
+    total += q * i.preco;
+    linhas += '<div class="linha-sacola"><span>' + q + 'x ' + seguro(i.nome) + '</span><span class="num">' + dinheiro(q * i.preco) + '</span></div>';
+  });
+
+  var opcoes = clientes.map(function (c) { return '<option value="' + c.id + '">' + c.id + ' - ' + seguro(c.nome) + '</option>'; }).join('');
+  html += '<aside class="cartao sacola"><h2>Seu pedido</h2>' +
+    (linhas || '<p class="vazio">Nenhum item escolhido ainda.</p>') +
+    '<div class="total"><span>Total</span><span class="num">' + dinheiro(total) + '</span></div>' +
+    '<div class="campo"><label for="campoCliente">Cliente</label><select id="campoCliente"><option value="">Escolha o cliente</option>' + opcoes + '<option value="novo">+ Novo cliente</option></select></div>' +
+    '<div class="campo" id="caixaNovo" hidden><label for="campoNovoNome">Nome do novo cliente</label><input id="campoNovoNome" autocomplete="name"></div>' +
+    '<button type="button" class="botao principal inteiro" id="botaoEnviar" onclick="enviarPedido()">Enviar pedido</button>' +
+    (ultimoPedido ? caixaPagamento() : '') + '</aside></div>';
+
+  tela.innerHTML = html;
+  var sel = document.getElementById('campoCliente');
+  sel.onchange = function () { document.getElementById('caixaNovo').hidden = sel.value !== 'novo'; };
+}
+
+function mudarQtd(id, mudanca) {
+  sacola[id] = Math.max(0, (sacola[id] || 0) + mudanca);
+  if (!sacola[id]) delete sacola[id];
+  ultimoPedido = null;
+  desenhar();
+}
+
+async function enviarPedido() {
+  var botao = document.getElementById('botaoEnviar');
+  botao.disabled = true;
+  try {
+    var idCliente = document.getElementById('campoCliente').value;
+    if (!idCliente) throw new Error('Escolha o cliente.');
+
+    if (idCliente === 'novo') {   // cadastra o cliente primeiro (tabela pessoa + cliente)
+      var novo = await api('pessoas', { acao: 'cadastrar', tipo: 1, nome: document.getElementById('campoNovoNome').value });
+      idCliente = novo.id;
+    }
+    // monta "idItem:quantidade,idItem:quantidade"
+    var itensTexto = Object.keys(sacola).map(function (id) { return id + ':' + sacola[id]; }).join(',');
+    var resposta = await api('pedidos', { acao: 'criar', idCliente: idCliente, itens: itensTexto });
+
+    ultimoPedido = resposta;
+    sacola = {};
+    avisar('Pedido ' + resposta.id + ' gravado no banco.');
+    desenhar();
+  } catch (erro) {
+    avisar(erro.message, 'erro');
+    botao.disabled = false;
+  }
+}
+
+function caixaPagamento() {
+  var p = ultimoPedido;
+  if (p.pago) {
+    return '<div class="confirmado"><span>Pedido</span><span class="grande">#' + p.id + '</span><b>PAGO com ' + seguro(p.forma) + ' · ' + dinheiro(p.total) + '</b></div>';
+  }
+  return '<div class="confirmado"><span>Pedido enviado. Status: <b>ABERTO</b></span><span class="grande">#' + p.id + '</span>' +
+    '<b>Total: ' + dinheiro(p.total) + '</b><span class="suave">Pagar agora:</span><div class="formas">' +
+    ['Pix', 'Cartão', 'Dinheiro'].map(function (f) { return '<button type="button" class="botao amarelo pequeno" onclick="pagarAgora(\'' + f + '\')">' + f + '</button>'; }).join('') +
+    '</div></div>';
+}
+
+async function pagarAgora(forma) {
+  try {
+    await api('pagamentos', { acao: 'pagar', idPedido: ultimoPedido.id, forma: forma });
+    ultimoPedido.pago = true; ultimoPedido.forma = forma;
+    avisar('Pagamento registrado. Pedido ' + ultimoPedido.id + ' agora está PAGO.');
+    desenhar();
+  } catch (erro) { avisar(erro.message, 'erro'); }
+}
+
+// ---------- 2. PEDIDOS (funcionário) ----------
+async function telaPedidos(tela) {
+  var pedidos = await api('pedidos');
+  var abertos = pedidos.filter(function (p) { return p.status === 'ABERTO'; });
+  var pagos = pedidos.filter(function (p) { return p.status === 'PAGO'; });
+  var recebido = pagos.reduce(function (s, p) { return s + Number(p.total); }, 0);
+
+  var html = '<div class="cab"><h1>Pedidos</h1><p>Painel do funcionário: acompanhe, receba e remova pedidos.</p></div>' +
+    '<div class="resumo"><div><span>Pedidos</span><b>' + pedidos.length + '</b></div><div><span>Abertos</span><b>' + abertos.length + '</b></div>' +
+    '<div><span>Pagos</span><b>' + pagos.length + '</b></div><div><span>Recebido</span><b>' + dinheiro(recebido) + '</b></div></div>';
+
+  if (!pedidos.length) html += '<p class="vazio">Nenhum pedido.</p>';
+  html += '<div class="pedidos">';
+  pedidos.forEach(function (p) {
+    var itens = p.itens.map(function (i) { return '<li>' + i.quantidade + 'x ' + seguro(i.nome) + ' <span class="suave num">' + dinheiro(i.subtotal) + '</span></li>'; }).join('');
+    var acoes = '';
+    if (p.status === 'ABERTO') {
+      acoes = '<select id="forma' + p.id + '" aria-label="Forma de pagamento"><option>Pix</option><option>Cartão</option><option>Dinheiro</option></select>' +
+        '<button type="button" class="botao principal pequeno" onclick="pagarPedido(' + p.id + ')">Registrar pagamento</button>' +
+        '<button type="button" class="botao pequeno" onclick="removerPedido(' + p.id + ')">Remover</button>';
+    } else {
+      acoes = '<button type="button" class="botao pequeno" onclick="removerPedido(' + p.id + ')">Remover</button>';
+    }
+    html += '<div class="cartao pedido"><div class="topo-p"><b>#' + p.id + '</b><span class="suave">' + seguro(p.dataHora) + '</span>' +
+      '<span class="status ' + p.status + '">' + p.status + '</span></div>' +
+      '<div><b>' + seguro(p.cliente) + '</b> <span class="suave">(cliente ' + p.idCliente + ')</span></div>' +
+      '<ul>' + itens + '</ul><div><b>Total: ' + dinheiro(p.total) + '</b></div><div class="acoes">' + acoes + '</div></div>';
+  });
+  tela.innerHTML = html + '</div>';
+}
+
+async function pagarPedido(id) {
+  try {
+    var forma = document.getElementById('forma' + id).value;
+    await api('pagamentos', { acao: 'pagar', idPedido: id, forma: forma });
+    avisar('Pedido ' + id + ' pago com ' + forma + '.');
+    desenhar();
+  } catch (erro) { avisar(erro.message, 'erro'); }
+}
+
+async function removerPedido(id) {
+  try {
+    await api('pedidos', { acao: 'remover', id: id });
+    avisar('Pedido ' + id + ' removido.');
+    desenhar();
+  } catch (erro) { avisar(erro.message, 'erro'); }
+}
+
+// ---------- 3. PAGAMENTOS ----------
+async function telaPagamentos(tela) {
+  var pagamentos = await api('pagamentos');
+  var total = pagamentos.reduce(function (s, p) { return s + Number(p.valor); }, 0);
+  var html = '<div class="cab"><h1>Pagamentos</h1><p>' + pagamentos.length + ' pagamento(s) · total recebido ' + dinheiro(total) + '</p></div>';
+  if (!pagamentos.length) { tela.innerHTML = html + '<p class="vazio">Nenhum pagamento.</p>'; return; }
+  html += '<div class="tabela-wrap"><table><thead><tr><th>Pagamento</th><th>Pedido</th><th>Cliente</th><th>Forma</th><th>Valor</th><th>Data e hora</th></tr></thead><tbody>';
+  pagamentos.forEach(function (p) {
+    html += '<tr><td>#' + p.id + '</td><td>#' + p.idPedido + '</td><td>' + seguro(p.cliente) + '</td><td>' + seguro(p.forma) + '</td><td><b>' + dinheiro(p.valor) + '</b></td><td>' + seguro(p.dataHora) + '</td></tr>';
+  });
+  tela.innerHTML = html + '</tbody></table></div>';
+}
+
+// ---------- 4. CADASTROS ----------
+async function telaCadastros(tela) {
+  var pessoas = await api('pessoas');
+  var categorias = await api('categorias');
+  var itens = await api('itens');
+
+  var opCat = categorias.map(function (c) { return '<option value="' + c.id + '">' + seguro(c.nome) + '</option>'; }).join('');
+
+  var html = '<div class="cab"><h1>Cadastros</h1><p>Pessoas, categorias e itens do cardápio.</p></div><div class="grade3">';
+
+  // pessoas
+  html += '<div class="cartao"><h2>Pessoas</h2>' +
+    '<div class="campo"><label for="pTipo">Tipo</label><select id="pTipo"><option value="1">Cliente</option><option value="2">Funcionário</option></select></div>' +
+    '<div class="campo"><label for="pNome">Nome</label><input id="pNome"></div>' +
+    '<button type="button" class="botao principal inteiro" onclick="cadastrar(\'pessoas\', { acao: \'cadastrar\', tipo: val(\'pTipo\'), nome: val(\'pNome\') })">Cadastrar pessoa</button>' +
+    '<div class="lista">' + pessoas.map(function (p) {
+      return '<div><span class="idchip">' + p.id + '</span><span class="cresce">' + seguro(p.nome) + ' <span class="suave">· ' + seguro(p.tipo) + '</span></span>' +
+        '<button type="button" class="botao pequeno" onclick="remover(\'pessoas\',' + p.id + ')">Remover</button></div>';
+    }).join('') + '</div></div>';
+
+  // categorias
+  html += '<div class="cartao"><h2>Categorias</h2>' +
+    '<div class="campo"><label for="cNome">Nome</label><input id="cNome"></div>' +
+    '<button type="button" class="botao principal inteiro" onclick="cadastrar(\'categorias\', { acao: \'cadastrar\', nome: val(\'cNome\') })">Cadastrar categoria</button>' +
+    '<div class="lista">' + categorias.map(function (c) {
+      return '<div><span class="idchip">' + c.id + '</span><span class="cresce">' + seguro(c.nome) + '</span>' +
+        '<button type="button" class="botao pequeno" onclick="remover(\'categorias\',' + c.id + ')">Remover</button></div>';
+    }).join('') + '</div></div>';
+
+  // itens
+  html += '<div class="cartao"><h2>Itens do cardápio</h2>' +
+    '<div class="lado"><div class="campo"><label for="iTipo">Tipo</label><select id="iTipo"><option value="1">Hambúrguer</option><option value="2">Bebida</option></select></div>' +
+    '<div class="campo"><label for="iCat">Categoria</label><select id="iCat">' + opCat + '</select></div></div>' +
+    '<div class="lado"><div class="campo" style="flex:2"><label for="iNome">Nome</label><input id="iNome"></div>' +
+    '<div class="campo"><label for="iPreco">Preço</label><input id="iPreco" inputmode="decimal" placeholder="19,90"></div></div>' +
+    '<button type="button" class="botao principal inteiro" onclick="cadastrar(\'itens\', { acao: \'cadastrar\', tipo: val(\'iTipo\'), idCategoria: val(\'iCat\'), nome: val(\'iNome\'), preco: val(\'iPreco\') })">Cadastrar item</button>' +
+    '<div class="lista">' + itens.map(function (i) {
+      return '<div><span class="idchip">' + i.id + '</span><span class="cresce">' + seguro(i.nome) + ' <span class="suave num">· ' + dinheiro(i.preco) + '</span></span>' +
+        '<button type="button" class="botao pequeno" onclick="remover(\'itens\',' + i.id + ')">Remover</button></div>';
+    }).join('') + '</div></div>';
+
+  tela.innerHTML = html + '</div>';
+}
+
+function val(id) { return document.getElementById(id).value; }
+
+async function cadastrar(recurso, dados) {
+  try {
+    var r = await api(recurso, dados);
+    avisar('Cadastrado com o ID ' + r.id + '.');
+    desenhar();
+  } catch (erro) { avisar(erro.message, 'erro'); }
+}
+
+async function remover(recurso, id) {
+  try {
+    await api(recurso, { acao: 'remover', id: id });
+    avisar('Removido.');
+    desenhar();
+  } catch (erro) { avisar(erro.message, 'erro'); }
+}
+
+// =====================================================================
+//  MODO DEMONSTRAÇÃO (só no link): as mesmas regras das classes Java, em JavaScript
+//  Dados iniciais = os mesmos do script Xands_v2.sql
+// =====================================================================
+var D = {
+  pessoas: [[1,'Ana Silva',1],[2,'Bruno Costa',1],[3,'Carla Souza',1],[4,'Diego Lima',1],[5,'Elisa Santos',1],[6,'Fabio Rocha',1],[7,'Gabriela Alves',2],[8,'Henrique Melo',2]]
+    .map(function (p) { return { id: p[0], nome: p[1], tipo: p[2] === 1 ? 'Cliente' : 'Funcionário' }; }),
+  categorias: [{ id: 1, nome: 'Lanches' }, { id: 2, nome: 'Bebidas' }, { id: 3, nome: 'Sobremesas' }],
+  itens: [[1,'Hambúrguer clássico',15.90,1],[2,'X-Bacon',22.90,1],[3,'Hambúrguer duplo',28.90,1],[4,'Hambúrguer vegetariano',25.00,1],
+          [5,'Refrigerante lata',6.00,2],[6,'Água mineral',3.00,2],[7,'Suco de laranja',8.00,2],[8,'Água com gás',4.00,2]]
+    .map(function (i) { return { id: i[0], nome: i[1], preco: i[2], idCategoria: i[3], tipo: i[3] === 1 ? 'Hambúrguer' : 'Bebida' }; }),
+  pedidos: [
+    { id: 1, idCliente: 1, dataHora: '25/11/2026 18:00', status: 'PAGO', itens: [[1,2,15.90],[5,2,6.00]] },
+    { id: 2, idCliente: 2, dataHora: '26/11/2026 19:00', status: 'ABERTO', itens: [[2,1,22.90],[6,2,3.00]] },
+    { id: 3, idCliente: 3, dataHora: '27/11/2026 19:30', status: 'ABERTO', itens: [[4,2,25.00],[7,1,8.00]] }],
+  pagamentos: [{ id: 1, idPedido: 1, valor: 43.80, forma: 'Pix', dataHora: '25/11/2026 18:15' }]
+};
+function regra(m) { throw new Error(m); }
+function proximo(lista) { return lista.reduce(function (m, x) { return Math.max(m, x.id); }, 0) + 1; }
+function agora() { var d = new Date(); function z(n) { return String(n).padStart(2, '0'); } return z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); }
+function totalDe(p) { return Math.round(p.itens.reduce(function (s, l) { return s + l[1] * l[2]; }, 0) * 100) / 100; }
+function pedidoParaTela(p) {
+  var c = D.pessoas.find(function (x) { return x.id === p.idCliente; });
+  return { id: p.id, idCliente: p.idCliente, cliente: c ? c.nome : '?', dataHora: p.dataHora, status: p.status, total: totalDe(p),
+    itens: p.itens.map(function (l) { var i = D.itens.find(function (x) { return x.id === l[0]; }); return { nome: i ? i.nome : '?', quantidade: l[1], subtotal: l[1] * l[2] }; }) };
+}
+
+async function demo(recurso, dados) {
+  var lista = D[recurso];
+  if (!dados) {
+    if (recurso === 'pedidos') return D.pedidos.slice().reverse().map(pedidoParaTela);
+    if (recurso === 'pagamentos') return D.pagamentos.slice().reverse().map(function (p) {
+      var ped = D.pedidos.find(function (x) { return x.id === p.idPedido; }); var c = D.pessoas.find(function (x) { return x.id === ped.idCliente; });
+      return Object.assign({ cliente: c ? c.nome : '?' }, p); });
+    return JSON.parse(JSON.stringify(lista));
+  }
+  var a = dados.acao, nome = (dados.nome || '').trim(), id = Number(dados.id);
+  if (recurso === 'pessoas' && a === 'cadastrar') {
+    if (!nome) regra('Nome obrigatório.');
+    var p = { id: proximo(D.pessoas), nome: nome, tipo: Number(dados.tipo) === 1 ? 'Cliente' : 'Funcionário' }; D.pessoas.push(p); return p;
+  }
+  if (recurso === 'pessoas' && a === 'remover') {
+    if (D.pedidos.some(function (x) { return x.idCliente === id; })) regra('Cliente possui pedidos.');
+    D.pessoas = D.pessoas.filter(function (x) { return x.id !== id; }); return { ok: true };
+  }
+  if (recurso === 'categorias' && a === 'cadastrar') {
+    if (!nome || nome.length > 50) regra('Categoria inválida: ID positivo e nome de 1 a 50 caracteres.');
+    if (D.categorias.some(function (c) { return c.nome.toLowerCase() === nome.toLowerCase(); })) regra('Categoria já cadastrada.');
+    var c = { id: proximo(D.categorias), nome: nome }; D.categorias.push(c); return c;
+  }
+  if (recurso === 'categorias' && a === 'remover') {
+    if (D.itens.some(function (x) { return x.idCategoria === id; })) regra('Remova os itens desta categoria primeiro.');
+    D.categorias = D.categorias.filter(function (x) { return x.id !== id; }); return { ok: true };
+  }
+  if (recurso === 'itens' && a === 'cadastrar') {
+    var preco = String(dados.preco || '').replace(',', '.');
+    if (!/^\d{1,8}(\.\d{1,2})?$/.test(preco)) regra('Preço inválido. Use até duas casas decimais.');
+    if (!nome) regra('Item inválido: ID positivo e nome de 1 a 100 caracteres.');
+    var cat = D.categorias.find(function (x) { return x.id === Number(dados.idCategoria); }); if (!cat) regra('Categoria não encontrada.');
+    var it = { id: proximo(D.itens), nome: nome, preco: Number(preco), idCategoria: cat.id, tipo: Number(dados.tipo) === 1 ? 'Hambúrguer' : 'Bebida' }; D.itens.push(it); return it;
+  }
+  if (recurso === 'itens' && a === 'remover') {
+    if (D.pedidos.some(function (p) { return p.itens.some(function (l) { return l[0] === id; }); })) regra('Item consta em pedido. Não pode ser removido.');
+    D.itens = D.itens.filter(function (x) { return x.id !== id; }); return { ok: true };
+  }
+  if (recurso === 'pedidos' && a === 'criar') {
+    var cli = D.pessoas.find(function (x) { return x.id === Number(dados.idCliente) && x.tipo === 'Cliente'; }); if (!cli) regra('Cliente não encontrado.');
+    var linhas = (dados.itens || '').split(',').filter(Boolean).map(function (t) { var n = t.split(':').map(Number); var i = D.itens.find(function (x) { return x.id === n[0]; }); if (!i) regra('Item não encontrado.'); return [i.id, n[1], i.preco]; });
+    if (!linhas.length) regra('Pedido vazio. Escolha pelo menos um item.');
+    var ped = { id: proximo(D.pedidos), idCliente: cli.id, dataHora: agora(), status: 'ABERTO', itens: linhas }; D.pedidos.push(ped);
+    return { id: ped.id, total: totalDe(ped) };
+  }
+  if (recurso === 'pedidos' && a === 'remover') {
+    var pr = D.pedidos.find(function (x) { return x.id === id; }); if (!pr) regra('Pedido não encontrado.');
+    if (pr.status !== 'ABERTO') regra('Pedido pago não pode ser removido.');
+    D.pedidos = D.pedidos.filter(function (x) { return x.id !== id; }); return { ok: true };
+  }
+  if (recurso === 'pagamentos' && a === 'pagar') {
+    var pp = D.pedidos.find(function (x) { return x.id === Number(dados.idPedido); }); if (!pp) regra('Pedido não encontrado.');
+    if (pp.status === 'PAGO') regra('Pedido já pago.');
+    var pg = { id: proximo(D.pagamentos), idPedido: pp.id, valor: totalDe(pp), forma: dados.forma, dataHora: agora() };
+    pp.status = 'PAGO'; D.pagamentos.push(pg); return { id: pg.id, valor: pg.valor };
+  }
+  regra('Ação inválida.');
+}
+
+// ---------- início ----------
+document.getElementById('faixaDemo').hidden = !MODO_DEMO;
+document.querySelectorAll('[data-tela]').forEach(function (b) { b.onclick = function () { trocarTela(b.dataset.tela); }; });
+var inicial = (location.hash || '').replace('#', '');
+trocarTela(['cardapio', 'pedidos', 'pagamentos', 'cadastros'].includes(inicial) ? inicial : 'cardapio');
+</script>
+</body>
+</html>

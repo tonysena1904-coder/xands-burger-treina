@@ -1,0 +1,22 @@
+# Arquivos gerados pela compilação do Java (o rodar.sh cria de novo)
+out/
+*.class
+
+# Driver do MySQL: cada um coloca o seu na pasta lib (veja lib/COLOQUE-O-DRIVER-AQUI.txt)
+lib/*.jar
+
+# Arquivos do macOS e do Windows
+.DS_Store
+Thumbs.db
+
+# Configurações de editores (VS Code, IntelliJ, Eclipse)
+.vscode/
+.idea/
+*.iml
+.project
+.classpath
+.settings/
+
+# Logs e arquivos temporários
+*.log
+*.tmp
